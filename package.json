@@ -2,11 +2,15 @@
   "name": "ecoroute-demo-tools",
   "version": "0.1.0",
   "private": true,
-  "description": "Presentation tooling only. The EcoRoute server itself is pure Python -- this exists so the official MCP Inspector GUI is vendored locally and runs offline during the class demo.",
+  "description": "Web demo (Netlify) plus presentation tooling. The EcoRoute engine itself is pure Python; the Netlify Function only relays the live Claude call, and the MCP Inspector is vendored so it runs offline during the class demo.",
   "scripts": {
-    "inspect": "mcp-inspector .venv/bin/python -m ecoroute.server"
+    "inspect": "mcp-inspector .venv/bin/python -m ecoroute.server",
+    "web:build": "sh scripts/build-web.sh"
   },
   "devDependencies": {
     "@modelcontextprotocol/inspector": "^0.16.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
   }
 }

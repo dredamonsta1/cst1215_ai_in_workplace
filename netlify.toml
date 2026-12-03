@@ -1,0 +1,13 @@
+[build]
+  command = "sh scripts/build-web.sh"
+  publish = "web"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The page loads Pyodide from jsDelivr; everything else is same-origin.
+[[headers]]
+  for = "/engine/*"
+  [headers.values]
+    Cache-Control = "no-cache"

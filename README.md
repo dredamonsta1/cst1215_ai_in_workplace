@@ -100,6 +100,30 @@ paths**:
 Restart Claude Desktop, then ask: *"Where should I run a 128k-token summarisation job if I
 can tolerate 200 ms of latency?"*
 
+### 3. Web demo on Netlify — `web/` + `netlify/functions/ask.mts`
+
+A public page that makes a **real Claude call** and costs it out per region:
+
+1. `netlify/functions/ask.mts` holds the Anthropic API key, calls Claude, and returns only
+   the token counts and timing Anthropic reports (plus the answer text).
+2. The browser runs the unmodified `ecoroute/calculator.py` through Pyodide, so every
+   figure comes from the same engine the tests check. `scripts/build-web.sh` copies the
+   engine into `web/engine/` at build time.
+
+Deploy: connect the repo in Netlify (settings come from `netlify.toml`), then set these
+environment variables in the Netlify UI:
+
+| Variable | Purpose |
+| :--- | :--- |
+| `ANTHROPIC_API_KEY` | Required for live calls |
+| `DEMO_PASSCODE` | Optional. If set, visitors must enter it before the page will call Claude |
+
+Each call is capped at 2,000 prompt characters and 1,024 output tokens. If the live call
+fails, the page still works with token counts entered by hand.
+
+Local preview of the page only (no live call): `npm run web:build && python3 -m http.server -d web`.
+With the function: `npx netlify-cli dev`.
+
 ---
 
 ## Exposed MCP tools

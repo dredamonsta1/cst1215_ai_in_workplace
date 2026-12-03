@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EcoRoute: the footprint of a real AI call</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.29.0/full/pyodide.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>EcoRoute</h1>
+  <p class="lede">Ask Claude something. We measure the real call, then estimate how much
+    energy, carbon and cooling water it would cost in each data-center region, and where
+    it should have run.</p>
+  <p id="engine-status" class="status">Loading the EcoRoute engine (Python in your browser)…</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Make a real call</h2>
+    <label for="prompt">Your prompt</label>
+    <textarea id="prompt" rows="3" maxlength="2000">In two sentences, why does the location of a data center change the carbon cost of AI?</textarea>
+    <div class="row">
+      <label class="inline">Demo passcode
+        <input id="passcode" type="password" autocomplete="off" placeholder="if required">
+      </label>
+      <button id="ask" disabled>Ask Claude</button>
+    </div>
+    <details>
+      <summary>No API access? Enter token counts by hand</summary>
+      <div class="row">
+        <label class="inline">Prompt tokens <input id="manual-in" type="number" min="0" value="500"></label>
+        <label class="inline">Output tokens <input id="manual-out" type="number" min="0" value="500"></label>
+        <button id="manual" class="secondary" disabled>Use these numbers</button>
+      </div>
+    </details>
+    <p id="call-error" class="error" hidden></p>
+  </section>
+
+  <section id="measured" class="card" hidden>
+    <h2>2. What we measured</h2>
+    <div class="stats">
+      <div><span id="m-in" class="big">–</span><span class="unit">prompt tokens</span></div>
+      <div><span id="m-out" class="big">–</span><span class="unit">output tokens (incl. thinking)</span></div>
+      <div><span id="m-ms" class="big">–</span><span class="unit">round trip</span></div>
+      <div><span id="m-model" class="big small">–</span><span class="unit">model</span></div>
+    </div>
+    <blockquote id="answer"></blockquote>
+  </section>
+
+  <section id="settings" class="card" hidden>
+    <h2>3. Assumptions</h2>
+    <p class="note">Anthropic reports exact token counts, but not the model's size, the
+      hardware, or which data center served the call. Those are modeled; change them here.</p>
+    <div class="grid">
+      <label>Hardware <select id="hardware"></select></label>
+      <label>Model size (billions of parameters)
+        <input id="params" type="number" min="1" step="1" value="70"></label>
+      <label>Baseline region (where it ran by default) <select id="baseline"></select></label>
+      <label>Latency budget: <strong><span id="latency-val">200</span> ms</strong>
+        <input id="latency" type="range" min="10" max="200" step="5" value="200"></label>
+    </div>
+  </section>
+
+  <section id="results" class="card" hidden>
+    <h2>4. Where should it have run?</h2>
+    <p id="recommendation" class="recommendation"></p>
+    <table>
+      <thead>
+        <tr><th>Region</th><th>Latency</th><th>Energy</th><th>Carbon</th><th>Water</th><th></th></tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <p id="no-region" class="error" hidden></p>
+  </section>
+
+  <section id="fleet" class="card" hidden>
+    <h2>5. At fleet scale</h2>
+    <label class="inline">Identical requests per day
+      <input id="per-day" type="number" min="1" step="1000" value="1000000"></label>
+    <div class="stats">
+      <div><span id="f-carbon" class="big">–</span><span class="unit">CO₂eq saved per year</span></div>
+      <div><span id="f-water" class="big">–</span><span class="unit">water saved per year</span></div>
+    </div>
+    <p class="note">Savings come from a scheduling decision alone: same model, same hardware,
+      different region.</p>
+  </section>
+
+  <section class="card">
+    <h2>How this works</h2>
+    <ol>
+      <li><strong>Measure.</strong> A Netlify Function holds the API key, calls Claude, and
+        returns the token counts and timing Anthropic reports.</li>
+      <li><strong>Calculate.</strong> Your browser runs <code>ecoroute/calculator.py</code>, the
+        same deterministic engine the project's test suite checks, via Pyodide. No numbers are
+        computed on the server.</li>
+      <li><strong>Route.</strong> Regions that miss the latency budget are excluded; the rest
+        are ranked by carbon.</li>
+    </ol>
+    <p class="note">In the full project the same engine is exposed to AI clients as an MCP
+      server over STDIO (<code>ecoroute/server.py</code>). That transport can't run on a static
+      host, so this page calls the engine directly. Carbon intensity is an annual average, and
+      water and latency figures are modeled, not live.</p>
+  </section>
+</main>
+</body>
+</html>
